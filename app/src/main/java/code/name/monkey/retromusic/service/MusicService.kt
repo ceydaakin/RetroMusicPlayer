@@ -1185,6 +1185,9 @@ class MusicService : MediaBrowserServiceCompat(),
                 mediaSession?.setQueue(playingQueue.toMediaSessionQueue())
                 updateMediaSessionMetaData(::updateMediaSessionPlaybackState) // because playing queue size might have changed
                 saveQueues()
+                // Shuffle, move and remove change the current song's index without a
+                // META_CHANGED, so save it with the queue it points into.
+                savePosition()
                 if (playingQueue.size > 0) {
                     prepareNext()
                 } else {
