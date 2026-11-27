@@ -14,8 +14,14 @@ object ArtistSeparator {
 
     // A "/" only separates artists when it has whitespace around it ("A / B").
     // Without spaces it is usually part of a name, like "AC/DC" or "K/DA".
+    // "Artist (feat. Guest)": an opening bracket right before "feat."/"ft." belongs to
+    // the separator, and the closing bracket is dropped in [dropUnmatchedClosingBracket].
     private val regex = SEPARATORS.joinToString("|") {
-        if (it == "/") "\\s+/\\s+" else Regex.escape(it)
+        when (it) {
+            "/" -> "\\s+/\\s+"
+            "feat.", "ft." -> "[(\\[]?\\s*" + Regex.escape(it)
+            else -> Regex.escape(it)
+        }
     }.toRegex(RegexOption.IGNORE_CASE)
 
     /**
@@ -37,8 +43,22 @@ object ArtistSeparator {
         }
 
         return artistString.split(regex)
-            .map { it.trim() }
+            .map { dropUnmatchedClosingBracket(it.trim()) }
             .filter { it.isNotEmpty() }
             .distinct()
+    }
+
+    private fun dropUnmatchedClosingBracket(name: String): String {
+        val last = name.lastOrNull() ?: return name
+        val open = when (last) {
+            ')' -> '('
+            ']' -> '['
+            else -> return name
+        }
+        return if (name.count { it == open } < name.count { it == last }) {
+            name.dropLast(1).trim()
+        } else {
+            name
+        }
     }
 }

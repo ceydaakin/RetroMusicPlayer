@@ -42,8 +42,10 @@ devTools_ksp_version = "2.1.21-2.0.1"
 ben_manes_versoin = "0.46.0"
 slidableactivity = "2.1.0"
 
+junit_version = "4.13.2"
 
 [libraries]
+junit = { module = "junit:junit", version.ref = "junit_version" }
 #dependencies
 #navigation
 androidx-navigation-ui-ktx = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "navigation_version" }
