@@ -977,11 +977,14 @@ class MusicService : MediaBrowserServiceCompat(),
                 if (restoredQueue.size > 0 && restoredQueue.size == restoredOriginalQueue.size && restoredPosition != -1) {
                     originalPlayingQueue = ArrayList(restoredOriginalQueue)
                     playingQueue = ArrayList(restoredQueue)
-                    position = restoredPosition
+                    // The saved position can be stale and past the end of the saved queue (#2086);
+                    // start from the first song then, without the old song's seek position.
+                    val positionInQueue = restoredPosition in playingQueue.indices
+                    position = if (positionInQueue) restoredPosition else 0
                     withContext(Main) {
                         openCurrent {
                             prepareNext()
-                            if (restoredPositionInTrack > 0) {
+                            if (positionInQueue && restoredPositionInTrack > 0) {
                                 seek(restoredPositionInTrack)
                             }
                             notHandledMetaChangedForCurrentTrack = true
