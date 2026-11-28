@@ -16,13 +16,17 @@ import code.name.monkey.retromusic.util.MusicUtil.deleteAlbumArt
 import code.name.monkey.retromusic.util.MusicUtil.insertAlbumArt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jaudiotagger.audio.AudioFile
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.audio.exceptions.CannotReadException
 import org.jaudiotagger.audio.exceptions.CannotWriteException
 import org.jaudiotagger.audio.exceptions.InvalidAudioFrameException
 import org.jaudiotagger.audio.exceptions.ReadOnlyFileException
+import org.jaudiotagger.audio.mp3.MP3File
 import org.jaudiotagger.tag.FieldDataInvalidException
+import org.jaudiotagger.tag.Tag
 import org.jaudiotagger.tag.TagException
+import org.jaudiotagger.tag.id3.ID3v23Tag
 import org.jaudiotagger.tag.images.AndroidArtwork
 import org.jaudiotagger.tag.images.Artwork
 import java.io.File
@@ -72,7 +76,7 @@ class TagWriter {
                 for (filePath in info.filePaths!!) {
                     try {
                         val audioFile = AudioFileIO.read(File(filePath))
-                        val tag = audioFile.tagOrCreateAndSetDefault
+                        val tag = audioFile.tagForWriting()
                         if (info.fieldKeyValueMap != null) {
                             for ((key, newValue) in info.fieldKeyValueMap) {
                                 try {
@@ -165,7 +169,7 @@ class TagWriter {
                         }
 
                         val audioFile = AudioFileIO.read(cacheFile)
-                        val tag = audioFile.tagOrCreateAndSetDefault
+                        val tag = audioFile.tagForWriting()
 
                         if (info.fieldKeyValueMap != null) {
                             for ((key, newValue) in info.fieldKeyValueMap) {
@@ -221,4 +225,19 @@ class TagWriter {
                 cacheFiles
             }
     }
+}
+
+/**
+ * Returns the tag to write to, creating it if needed.
+ *
+ * An MP3 with only an ID3v1 tag would otherwise get a new, empty ID3v2 tag holding just the
+ * written fields. Readers that prefer ID3v2 (such as the MediaStore scanner) then lose the title,
+ * artist and album, so adding lyrics moved the song into an unknown album and artist (#2090).
+ * Seed the new ID3v2 tag from the ID3v1 one instead.
+ */
+internal fun AudioFile.tagForWriting(): Tag {
+    if (this is MP3File && !hasID3v2Tag() && hasID3v1Tag()) {
+        setID3v2Tag(ID3v23Tag(iD3v1Tag))
+    }
+    return tagOrCreateAndSetDefault
 }
